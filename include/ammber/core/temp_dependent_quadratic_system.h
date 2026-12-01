@@ -119,6 +119,7 @@ public:
       iso_phase.D     = get_D(temperature);
       iso_phase.c_ref = get_c_ref(temperature);
       iso_phase.c0    = get_c0();
+      return iso_phase;
     }
   };
 
@@ -361,7 +362,7 @@ public:
           {
             for (unsigned int j = 0; j < num_comps; ++j)
               {
-                std::cout << std::setw(col_width) << phase.A[i][j] << "+" << phase.A1[i, j] << "*T";
+                std::cout << std::setw(col_width) << phase.A[i][j] << "+" << phase.A1[i][j] << "*T";
               }
             std::cout << "\n";
           }
@@ -698,8 +699,8 @@ public:
       {
         for (unsigned int j = 0; j < num_phases(); ++j)
           {
-            iso_sys.sigma  = sigma(i, j);
-            iso_sys.mu_int = mu_int(i, j);
+            iso_sys.sigma(i, j)  = sigma(i, j);
+            iso_sys.mu_int(i, j) = mu_int(i, j);
           }
       }
     iso_sys.update_derived_parameters();
