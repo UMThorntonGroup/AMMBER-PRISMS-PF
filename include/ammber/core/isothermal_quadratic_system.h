@@ -38,14 +38,15 @@ public:
   using CompSymmet = dealii::SymmetricTensor<2, num_comps, T>;
 
   /**
-   * @brief Parameters for each phase
+   * @brief Parameters for each phase. The fields ending with '1' are generally unused, but needed in a
+   * specific scenario.
    */
   struct Phase
   {
     std::string        name;
-    CompMatrix<double> D, A, suscept;
-    CompVector<double> B, c_ref, c0;
-    double             C = 0.0;
+    CompMatrix<double> A, A1, D, suscept;
+    CompVector<double> B, B1, c_ref, c_ref_1, c0;
+    double             C = 0.0, C1 = 0.0;
 
     template <typename T>
     CompMatrix<T>
@@ -62,17 +63,17 @@ public:
     }
 
     template <typename T>
-    CompMatrix<T>
-    get_suscept(const T &temperature) const
-    {
-      return suscept;
-    }
-
-    template <typename T>
     CompVector<T>
     get_B(const T &temperature) const
     {
       return B;
+    }
+
+    template <typename T>
+    T
+    get_C(const T &temperature) const
+    {
+      return C;
     }
 
     template <typename T>
@@ -82,6 +83,13 @@ public:
       return c_ref;
     }
 
+    template <typename T>
+    CompMatrix<T>
+    get_suscept(const T &temperature) const
+    {
+      return suscept;
+    }
+
     const CompVector<double> &
     get_c0() const
     {
@@ -89,10 +97,31 @@ public:
     }
 
     template <typename T>
-    T
-    get_C(const T &temperature) const
+    CompMatrix<T>
+    get_A1(const T &temperature) const
     {
-      return C;
+      return A1;
+    }
+
+    template <typename T>
+    CompVector<T>
+    get_B1(const T &temperature) const
+    {
+      return B1;
+    }
+
+    template <typename T>
+    T
+    get_C1(const T &temperature) const
+    {
+      return C1;
+    }
+
+    template <typename T>
+    CompVector<T>
+    get_c_ref_1(const T &temperature) const
+    {
+      return c_ref_1;
     }
   };
 
@@ -277,6 +306,9 @@ public:
         phase.A /= E0;
         phase.B /= E0;
         phase.C /= E0;
+        phase.A1 /= E0;
+        phase.B1 /= E0;
+        phase.C1 /= E0;
       }
     update_derived_parameters();
   }
