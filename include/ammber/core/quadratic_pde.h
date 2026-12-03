@@ -13,12 +13,12 @@ class QuadraticGrandPotentialPDE : public PDEOperatorBase<dim, degree, number>
 {
 public:
   static constexpr unsigned int num_comps = system_type::num_comps;
-  using ScalarValue = dealii::VectorizedArray<number>;
-  using ScalarGrad  = dealii::Tensor<1, dim, ScalarValue>;
-  using ScalarHess  = dealii::Tensor<2, dim, ScalarValue>;
-  using VectorValue = dealii::Tensor<1, dim, ScalarValue>;
-  using VectorGrad  = dealii::Tensor<2, dim, ScalarValue>;
-  using VectorHess  = dealii::Tensor<3, dim, ScalarValue>;
+  using ScalarValue                       = dealii::VectorizedArray<number>;
+  using ScalarGrad                        = dealii::Tensor<1, dim, ScalarValue>;
+  using ScalarHess                        = dealii::Tensor<2, dim, ScalarValue>;
+  using VectorValue                       = dealii::Tensor<1, dim, ScalarValue>;
+  using VectorGrad                        = dealii::Tensor<2, dim, ScalarValue>;
+  using VectorHess                        = dealii::Tensor<3, dim, ScalarValue>;
   using PDEOperatorBase<dim, degree, number>::get_user_inputs;
   using PDEOperatorBase<dim, degree, number>::get_pf_tools;
 
@@ -30,16 +30,16 @@ public:
   /**
    * @brief Constructor.
    */
-  QuadraticGrandPotentialPDE(const UserInputParameters<dim>   &_user_inputs,
-                             PhaseFieldTools<dim>             &_pf_tools,
-                             const system_type &_sys)
+  QuadraticGrandPotentialPDE(const UserInputParameters<dim> &_user_inputs,
+                             PhaseFieldTools<dim>           &_pf_tools,
+                             const system_type              &_sys)
     : PDEOperatorBase<dim, degree, number>(_user_inputs, _pf_tools)
     , sys(_sys)
   {}
 
   virtual ScalarValue
-  get_local_temperature(FieldContainer<dim, degree, number>                &variable_list,
-                        const SimulationTimer                              &sim_timer) const
+  get_local_temperature(const FieldContainer<dim, degree, number> &variable_list,
+                        const SimulationTimer                     &sim_timer) const
   {
     return 0.0;
   }
@@ -49,15 +49,14 @@ public:
                       const SimulationTimer                                &sim_timer,
                       QuadraticEquations<dim, degree, number, system_type> &sys_container) const
   {
-    ScalarValue local_temperature = get_local_temperature(variable_list, sim_timer);
-    sys_container.initialize_fields_explicit(variable_list);
+    sys_container.initialize_fields_explicit(variable_list, sim_timer, *this);
 
-    sys_container.calculate_c_phase(local_temperature);
+    sys_container.calculate_c_phase();
     sys_container.calculate_sum_sq_eta();
     sys_container.calculate_h();
     sys_container.calculate_dhdeta();
-    sys_container.calculate_local_mobility(local_temperature);
-    sys_container.calculate_dmudt(local_temperature);
+    sys_container.calculate_local_mobility();
+    sys_container.calculate_dmudt();
 
     sys_container.submit_fields_explicit(variable_list, sim_timer.get_timestep());
   }
@@ -67,15 +66,14 @@ public:
                      const SimulationTimer                                &sim_timer,
                      QuadraticEquations<dim, degree, number, system_type> &sys_container) const
   {
-    ScalarValue local_temperature = get_local_temperature(variable_list, sim_timer);
-    sys_container.initialize_fields_aux(variable_list);
+    sys_container.initialize_fields_aux(variable_list, sim_timer, *this);
 
-    sys_container.calculate_c_phase(local_temperature);
-    sys_container.calculate_omega_phase(local_temperature);
+    sys_container.calculate_c_phase();
+    sys_container.calculate_omega_phase();
     sys_container.calculate_sum_sq_eta();
     sys_container.calculate_h();
     sys_container.calculate_dhdeta();
-    sys_container.calculate_detadt(local_temperature);
+    sys_container.calculate_detadt();
 
     sys_container.submit_fields_aux(variable_list);
   }
@@ -85,11 +83,10 @@ public:
                           const SimulationTimer                                &sim_timer,
                           QuadraticEquations<dim, degree, number, system_type> &sys_container) const
   {
-    ScalarValue local_temperature = get_local_temperature(variable_list, sim_timer);
     sys_container.initialize_fields_postprocess(variable_list);
 
-    sys_container.calculate_c_phase(local_temperature);
-    sys_container.calculate_omega_phase(local_temperature);
+    sys_container.calculate_c_phase();
+    sys_container.calculate_omega_phase();
     sys_container.calculate_sum_sq_eta();
     sys_container.calculate_h();
 

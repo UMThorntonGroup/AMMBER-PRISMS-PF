@@ -84,6 +84,16 @@ public:
   ScalarField sum_sq_eta;
 
   /**
+   * @brief (delta) temperature
+   */
+  ScalarValue temperature;
+
+  /**
+   * @brief time derivative of (delta) temperature
+   */
+  ScalarValue dTdt;
+
+  /**
    * Constructor
    */
   explicit QuadraticEquations(const system_type &_sys)
@@ -106,8 +116,11 @@ public:
    * @brief Initialize the fields for the PDE
    * @param variable_list The variable list
    */
+  template <typename TemperatureCalculator>
   void
-  initialize_fields_explicit(const VarList &variable_list)
+  initialize_fields_explicit(const VarList               &variable_list,
+                             const SimulationTimer       &sim_timer,
+                             const TemperatureCalculator &T_calc)
   {
     for (uint comp_index = 0; comp_index < num_comps; comp_index++)
       {
@@ -125,14 +138,22 @@ public:
         op.detadt_field = variable_list.template get_value<Scalar, OldOne>(sys().detadt_base() + op_index);
         op.dhdeta.resize(sys().phases.size());
       }
+    SimulationTimer past = sim_timer;
+    past.set_time(sim_timer.get_time() - sim_timer.get_timestep());
+    past.set_increment(sim_timer.get_increment() - 1);
+    temperature = T_calc.get_local_temperature(variable_list, past);
+    dTdt = (T_calc.get_local_temperature(variable_list, sim_timer) - temperature) / sim_timer.get_timestep();
   }
 
   /**
    * @brief Initialize the fields for the PDE
    * @param variable_list The variable list
    */
+  template <typename TemperatureCalculator>
   void
-  initialize_fields_aux(const VarList &variable_list)
+  initialize_fields_aux(const VarList               &variable_list,
+                        const SimulationTimer       &sim_timer,
+                        const TemperatureCalculator &T_calc)
   {
     for (uint comp_index = 0; comp_index < num_comps; comp_index++)
       {
@@ -149,6 +170,10 @@ public:
         op.eta.grad = variable_list.template get_gradient<Scalar, Current>(sys().eta_base() + op_index);
         op.dhdeta.resize(sys().phases.size());
       }
+    SimulationTimer past = sim_timer;
+    past.set_time(sim_timer.get_time() - sim_timer.get_timestep());
+    past.set_increment(sim_timer.get_increment() - 1);
+    temperature = T_calc.get_local_temperature(variable_list, past);
   }
 
   /**
@@ -177,7 +202,7 @@ public:
    * @brief Calculate the grand potential density for each phase
    */
   void
-  calculate_c_phase(const ScalarValue &temperature)
+  calculate_c_phase()
   {
     for (uint phase_index = 0; phase_index < phase_data.size(); phase_index++)
       {
@@ -192,7 +217,7 @@ public:
    * @brief Calculate the grand potential density for each phase
    */
   void
-  calculate_omega_phase(const ScalarValue &temperature)
+  calculate_omega_phase()
   {
     for (uint phase_index = 0; phase_index < phase_data.size(); phase_index++)
       {
@@ -263,7 +288,7 @@ public:
    * @brief Calculate the time evolution of the order parameters
    */
   void
-  calculate_detadt(const ScalarValue &temperature)
+  calculate_detadt()
   {
     // Calculate the local interface mobility
     ScalarValue m(0.0);
@@ -322,7 +347,7 @@ public:
    * @brief Calculate the local chemical mobility
    */
   void
-  calculate_local_mobility(const ScalarValue &temperature)
+  calculate_local_mobility()
   {
     M.clear();
     for (uint phase_index = 0; phase_index < phase_data.size(); phase_index++)
@@ -341,7 +366,7 @@ public:
    * potential through the susceptibility, local_suscept
    */
   void
-  calculate_dmudt(const ScalarValue &temperature)
+  calculate_dmudt()
   {
     CompSymmet<ScalarField> local_suscept;
     for (uint phase_index = 0; phase_index < phase_data.size(); phase_index++)
@@ -372,6 +397,25 @@ public:
             dmudt[comp_index] -= op.detadt_field * dcdeta[comp_index].val;
           }
       }
+    // Temperature change
+    CompVector<ScalarField> dcdT;
+    for (uint beta_index = 0; beta_index < phase_data.size(); beta_index++)
+      {
+        const auto                   &beta      = phase_data[beta_index];
+        const auto                   &beta_info = sys().phases[beta_index];
+        const CompMatrix<ScalarValue> A1        = beta_info.get_A1(temperature);
+        const CompMatrix<ScalarValue> sus       = beta_info.get_suscept(temperature);
+        const CompVector<ScalarValue> B1        = beta_info.get_B1(temperature);
+        const CompVector<ScalarValue> B         = beta_info.get_B(temperature);
+        const CompVector<ScalarValue> c_ref_1   = beta_info.get_c_ref_1(temperature);
+
+        dcdT += beta.h.val * (c_ref_1 + (-sus * sus * A1) * (mu - B) + sus * (-B1));
+      }
+    for (uint comp_index = 0; comp_index < num_comps; comp_index++)
+      {
+        dmudt[comp_index].val -= dcdT[comp_index].val * dTdt;
+      }
+
     // Convert from dcdt to dmudt
     CompMatrix<ScalarField> suscept_inv = inverse_from_cholesky(local_suscept);
     dmudt                               = suscept_inv * dmudt;
@@ -382,14 +426,14 @@ public:
    * proper order
    */
   void
-  calculate_locals(const ScalarValue &temperature)
+  calculate_locals()
   {
-    calculate_c_phase(temperature);
-    calculate_omega_phase(temperature);
+    calculate_c_phase();
+    calculate_omega_phase();
     calculate_sum_sq_eta();
     calculate_h();
     calculate_dhdeta();
-    calculate_local_mobility(temperature);
+    calculate_local_mobility();
   }
 
   /**

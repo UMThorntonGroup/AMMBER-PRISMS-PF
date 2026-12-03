@@ -40,17 +40,14 @@ public:
   using CompSymmet = dealii::SymmetricTensor<2, num_comps, T>;
 
   /**
-   * @brief Parameters for each phase
+   * @brief Parameters for each phase.
    */
   struct Phase
   {
     std::string        name;
-    CompMatrix<double> D, A;
-    CompMatrix<double> Q, A1;
-    CompVector<double> B, c_ref, c0;
-    CompVector<double> B1, c_ref_1;
-    double             C  = 0.0;
-    double             C1 = 0.0;
+    CompMatrix<double> A, A1, D, Q;
+    CompVector<double> B, B1, c_ref, c_ref_1, c0;
+    double             C = 0.0, C1 = 0.0;
 
     template <typename T>
     CompMatrix<T>
@@ -75,30 +72,10 @@ public:
     }
 
     template <typename T>
-    CompMatrix<T>
-    get_suscept(const T &temperature) const
-    {
-      return inverse_from_cholesky(dealii::symmetrize(get_A(temperature)));
-    }
-
-    template <typename T>
     CompVector<T>
     get_B(const T &temperature) const
     {
       return B + B1 * temperature;
-    }
-
-    template <typename T>
-    CompVector<T>
-    get_c_ref(const T &temperature) const
-    {
-      return c_ref + c_ref_1 * temperature;
-    }
-
-    const CompVector<double> &
-    get_c0() const
-    {
-      return c0;
     }
 
     template <typename T>
@@ -108,17 +85,70 @@ public:
       return C + C1 * temperature;
     }
 
+    template <typename T>
+    CompVector<T>
+    get_c_ref(const T &temperature) const
+    {
+      return c_ref + c_ref_1 * temperature;
+    }
+
+    template <typename T>
+    CompMatrix<T>
+    get_suscept(const T &temperature) const
+    {
+      return inverse_from_cholesky(dealii::symmetrize(get_A(temperature)));
+    }
+
+    const CompVector<double> &
+    get_c0() const
+    {
+      return c0;
+    }
+
+    template <typename T>
+    CompMatrix<T>
+    get_A1(const T &temperature) const
+    {
+      return A1;
+    }
+
+    template <typename T>
+    CompVector<T>
+    get_B1(const T &temperature) const
+    {
+      return B1;
+    }
+
+    template <typename T>
+    T
+    get_C1(const T &temperature) const
+    {
+      return C1;
+    }
+
+    template <typename T>
+    CompVector<T>
+    get_c_ref_1(const T &temperature) const
+    {
+      return c_ref_1;
+    }
+
     typename IsothermalQuadraticSystem<num_comps>::Phase
     get_isothermal_phase(double temperature) const
     {
       typename IsothermalQuadraticSystem<num_comps>::Phase iso_phase;
-      iso_phase.name  = name;
-      iso_phase.A     = get_A(temperature);
-      iso_phase.B     = get_B(temperature);
-      iso_phase.C     = get_C(temperature);
-      iso_phase.D     = get_D(temperature);
-      iso_phase.c_ref = get_c_ref(temperature);
-      iso_phase.c0    = get_c0();
+      iso_phase.name    = name;
+      iso_phase.A       = get_A(temperature);
+      iso_phase.B       = get_B(temperature);
+      iso_phase.C       = get_C(temperature);
+      iso_phase.c_ref   = get_c_ref(temperature);
+      iso_phase.A1      = A1;
+      iso_phase.B1      = B1;
+      iso_phase.C1      = C1;
+      iso_phase.c_ref_1 = c_ref_1;
+      iso_phase.c0      = get_c0();
+      iso_phase.D       = get_D(temperature);
+
       return iso_phase;
     }
   };
