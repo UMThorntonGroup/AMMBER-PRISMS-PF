@@ -90,7 +90,7 @@ GNU Lesser General Public License (LGPL). Please see [LICENSE](LICENSE) for deta
 
 ## Acknowledgement
 
-This project is made possible by funding from the National Science Foundation (NSF) Award No. OAC-2209423
+This project is made possible by funding from the National Science Foundation (NSF) [Award No. OAC-2209423](https://www.nsf.gov/awardsearch/show-award/?AWD_ID=2209423)
 
 ## Links
 
