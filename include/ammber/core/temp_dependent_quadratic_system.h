@@ -503,7 +503,7 @@ public:
    * @brief  Get number of phases
    * @return The number of phases
    */
-  size_t
+  inline size_t
   num_phases() const
   {
     return phases.size();
@@ -513,7 +513,7 @@ public:
    * @brief Get number of order parameters
    * @return The number of order parameters
    */
-  size_t
+  inline size_t
   num_ops() const
   {
     return order_params.size();
@@ -523,7 +523,7 @@ public:
    * @brief Get base index for diffusion potentials
    * @return The base index for diffusion potentials
    */
-  size_t
+  inline size_t
   mu_base() const
   {
     return 0;
@@ -533,7 +533,7 @@ public:
    * @brief Get base index for order parameters
    * @return The base index for order parameters
    */
-  size_t
+  inline size_t
   eta_base() const
   {
     return num_comps;
@@ -544,7 +544,7 @@ public:
    * @brief  Get base index for order parameters time derivatives
    * @return The base index for order parameters time derivatives
    */
-  size_t
+  inline size_t
   detadt_base() const
   {
     return num_comps + num_ops();
@@ -555,7 +555,7 @@ public:
    * @brief  Get base index for total concentration
    * @return The base index for total concentration
    */
-  size_t
+  inline size_t
   c_tot_base() const
   {
     return num_comps + 2 * num_ops();
@@ -566,7 +566,7 @@ public:
    * @brief  Get base index for phase fraction h
    * @return The base index for phase fraction h
    */
-  size_t
+  inline size_t
   h_base() const
   {
     return 2 * num_comps + 2 * num_ops();
@@ -577,16 +577,28 @@ public:
    * @brief  Get base index for grand potential density omega
    * @return The base index for grand potential density omega
    */
-  size_t
+  inline size_t
   omega_base() const
   {
     return 2 * num_comps + 2 * num_ops() + num_phases();
     // return h_base() + num_phases();
   }
 
-  static constexpr unsigned int explicit_block_id = 0;
-  static constexpr unsigned int detadt_block_id   = 1;
-  static constexpr unsigned int pp_block_id       = 2;
+  /**
+   * @brief  Get base index for grand potential density omega
+   * @return The base index for grand potential density omega
+   */
+  inline size_t
+  delta_T_base() const
+  {
+    return 2 * num_comps + 2 * num_ops() + 2 * num_phases();
+    // return omega_base() + num_phases();
+  }
+
+  static constexpr unsigned int explicit_block_id    = 0;
+  static constexpr unsigned int detadt_block_id      = 1;
+  static constexpr unsigned int pp_block_id          = 2;
+  static constexpr unsigned int temperature_block_id = 3;
 
   /**
    * @brief Declare the fields needed for the PDE in PRISMS-PF
@@ -599,7 +611,7 @@ public:
     std::vector<std::string> op_names = get_order_parameter_names();
 
     std::vector<FieldAttributes> fields;
-    fields.reserve(2 * num_comps + 2 * num_ops() + 2 * num_phases());
+    fields.reserve(2 * num_comps + 2 * num_ops() + 2 * num_phases() + 1);
     for (const auto &comp_name : comp_names)
       {
         fields.emplace_back("mu_" + comp_name);
@@ -624,6 +636,7 @@ public:
       {
         fields.emplace_back("omega_" + phase.name);
       }
+    fields.emplace_back("delta_T");
     return fields;
   }
 
@@ -639,10 +652,12 @@ public:
                                                {EvalFlags::values | EvalFlags::gradients});
     static const Dependency current_val_and_grad(EvalFlags::values | EvalFlags::gradients);
     static const Dependency current_val(EvalFlags::values);
+    static const Dependency current_and_old_val(EvalFlags::values, EvalFlags::nothing, {EvalFlags::values});
 
     SolveBlock mu_and_eta;
     SolveBlock detadt;
     SolveBlock pp;
+    SolveBlock temperature;
 
     for (uint var_index = mu_base(); var_index < mu_base() + num_comps; var_index++)
       {
@@ -668,6 +683,7 @@ public:
       {
         pp.field_indices.insert(var_index);
       }
+    temperature.field_indices.insert(delta_T_base());
 
     mu_and_eta.id           = explicit_block_id;
     mu_and_eta.solve_type   = Explicit;
@@ -680,6 +696,7 @@ public:
       {
         mu_and_eta.dependencies_rhs[field_index] = old_1_val_and_grad;
       }
+    mu_and_eta.dependencies_rhs[delta_T_base()] = current_and_old_val;
 
     detadt.id           = detadt_block_id;
     detadt.solve_type   = Explicit;
@@ -688,6 +705,7 @@ public:
       {
         detadt.dependencies_rhs[field_index] = current_val_and_grad;
       }
+    detadt.dependencies_rhs[delta_T_base()] = current_val;
 
     pp.id           = pp_block_id;
     pp.solve_type   = Explicit;
@@ -696,8 +714,13 @@ public:
       {
         pp.dependencies_rhs[field_index] = current_val;
       }
+    pp.dependencies_rhs[delta_T_base()] = current_val;
 
-    return std::vector<SolveBlock>({mu_and_eta, detadt, pp});
+    temperature.id           = temperature_block_id;
+    temperature.solve_type   = Explicit;
+    temperature.solve_timing = Initialized;
+
+    return std::vector<SolveBlock>({temperature, mu_and_eta, detadt, pp});
   }
 
   /**

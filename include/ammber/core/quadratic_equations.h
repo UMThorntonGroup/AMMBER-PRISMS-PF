@@ -138,11 +138,9 @@ public:
         op.detadt_field = variable_list.template get_value<Scalar, OldOne>(sys().detadt_base() + op_index);
         op.dhdeta.resize(sys().phases.size());
       }
-    SimulationTimer past = sim_timer;
-    past.set_time(sim_timer.get_time() - sim_timer.get_timestep());
-    past.set_increment(sim_timer.get_increment() - 1);
-    temperature = T_calc.get_local_temperature(variable_list, past);
-    dTdt = (T_calc.get_local_temperature(variable_list, sim_timer) - temperature) / sim_timer.get_timestep();
+    temperature = variable_list.template get_value<Scalar, OldOne>(sys().delta_T_base());
+    dTdt        = variable_list.template get_value<Scalar, Current>(sys().delta_T_base()) -
+           temperature / sim_timer.get_timestep();
   }
 
   /**
@@ -170,10 +168,7 @@ public:
         op.eta.grad = variable_list.template get_gradient<Scalar, Current>(sys().eta_base() + op_index);
         op.dhdeta.resize(sys().phases.size());
       }
-    SimulationTimer past = sim_timer;
-    past.set_time(sim_timer.get_time() - sim_timer.get_timestep());
-    past.set_increment(sim_timer.get_increment() - 1);
-    temperature = T_calc.get_local_temperature(variable_list, past);
+    temperature = variable_list.template get_value<Scalar, Current>(sys().delta_T_base());
   }
 
   /**
@@ -181,8 +176,11 @@ public:
    * @param variable_list The variable list
    * @param var_index The starting index for the block of fields
    */
+  template <typename TemperatureCalculator>
   void
-  initialize_fields_postprocess(const VarList &variable_list)
+  initialize_fields_postprocess(const VarList               &variable_list,
+                                const SimulationTimer       &sim_timer,
+                                const TemperatureCalculator &T_calc)
   {
     for (uint comp_index = 0; comp_index < num_comps; comp_index++)
       {
@@ -196,6 +194,7 @@ public:
         op.eta.val = variable_list.template get_value<Scalar, Current>(sys().eta_base() + op_index);
         op.dhdeta.resize(sys().phases.size());
       }
+    temperature = variable_list.template get_value<Scalar, Current>(sys().delta_T_base());
   }
 
   /**
@@ -409,7 +408,7 @@ public:
         const CompVector<ScalarValue> B         = beta_info.get_B(temperature);
         const CompVector<ScalarValue> c_ref_1   = beta_info.get_c_ref_1(temperature);
 
-        dcdT += beta.h.val * (c_ref_1 + (-sus * sus * A1) * (mu - B) + sus * (-B1));
+        dcdT += beta.h.val * (c_ref_1 + (-sus * A1 * sus) * (mu - B) + sus * (-B1));
       }
     for (uint comp_index = 0; comp_index < num_comps; comp_index++)
       {
