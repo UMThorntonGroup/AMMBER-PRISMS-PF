@@ -83,7 +83,7 @@ public:
                           const SimulationTimer                                &sim_timer,
                           QuadraticEquations<dim, degree, number, system_type> &sys_container) const
   {
-    sys_container.initialize_fields_postprocess(variable_list);
+    sys_container.initialize_fields_postprocess(variable_list, sim_timer, *this);
 
     sys_container.calculate_c_phase();
     sys_container.calculate_omega_phase();
@@ -98,6 +98,11 @@ public:
               const SimulationTimer               &sim_timer,
               unsigned int                         solve_block_id) const override
   {
+    if (solve_block_id == system_type::temperature_block_id)
+      {
+        variable_list.set_value_term(sys.delta_T_base(), get_local_temperature(variable_list, sim_timer));
+        return;
+      }
     QuadraticEquations<dim, degree, number, system_type> sys_container(sys);
     if (solve_block_id == system_type::explicit_block_id)
       {
@@ -124,6 +129,11 @@ public:
                         number                     temperature) const
   {
     Assert(eta_0.size() == sys.num_ops(), dealii::ExcMessage("Order parameter vector is incorrect size!"));
+    if (index == sys.delta_T_base())
+      {
+        scalar_value = temperature;
+        return;
+      }
     const double sum_sq_eta = sum_sq(eta_0) + 1e-8;
     // TODO: fix
     typename system_type::template CompVector<double> mu0;
