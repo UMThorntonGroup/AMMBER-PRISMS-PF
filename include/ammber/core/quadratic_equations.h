@@ -50,10 +50,15 @@ public:
    */
   struct OPData
   {
+    uint                     phase_index;
     ScalarField              eta;
     ScalarVariation          detadt;
     ScalarValue              detadt_field = 0.0;
     std::vector<ScalarField> dhdeta;
+
+    explicit OPData(unsigned int num_phases)
+      : dhdeta(num_phases)
+    {}
   };
 
   /**
@@ -76,7 +81,7 @@ public:
   /**
    * @brief Values associated with each order parameter
    */
-  std::vector<std::pair<uint, OPData>> op_data;
+  std::vector<OPData> op_data;
 
   /**
    * @brief Sum of squares of the order parameters
@@ -99,7 +104,7 @@ public:
   explicit QuadraticEquations(const system_type &_sys)
     : sys_ptr(&_sys)
     , phase_data(sys().phases.size())
-    , op_data(sys().num_ops())
+    , op_data(sys().num_ops(), OPData(sys().phases.size()))
     , sum_sq_eta({})
   {}
 
@@ -130,13 +135,12 @@ public:
       }
     for (unsigned int op_index = 0; op_index < sys().num_ops(); op_index++)
       {
-        const uint phase_index  = sys().order_params[op_index];
-        OPData    &op           = op_data[op_index].second;
-        op_data[op_index].first = phase_index;
+        const uint phase_index = sys().order_params[op_index];
+        OPData    &op          = op_data[op_index];
+        op.phase_index         = phase_index;
         op.eta.val      = variable_list.template get_value<Scalar, OldOne>(sys().eta_base() + op_index);
         op.eta.grad     = variable_list.template get_gradient<Scalar, OldOne>(sys().eta_base() + op_index);
         op.detadt_field = variable_list.template get_value<Scalar, OldOne>(sys().detadt_base() + op_index);
-        op.dhdeta.resize(sys().phases.size());
       }
     temperature = variable_list.template get_value<Scalar, OldOne>(sys().delta_T_base());
     dTdt        = (variable_list.template get_value<Scalar, Current>(sys().delta_T_base()) - temperature) /
@@ -161,12 +165,11 @@ public:
       }
     for (unsigned int op_index = 0; op_index < sys().num_ops(); op_index++)
       {
-        const uint phase_index  = sys().order_params[op_index];
-        OPData    &op           = op_data[op_index].second;
-        op_data[op_index].first = phase_index;
+        const uint phase_index = sys().order_params[op_index];
+        OPData    &op          = op_data[op_index];
+        op.phase_index         = phase_index;
         op.eta.val  = variable_list.template get_value<Scalar, Current>(sys().eta_base() + op_index);
         op.eta.grad = variable_list.template get_gradient<Scalar, Current>(sys().eta_base() + op_index);
-        op.dhdeta.resize(sys().phases.size());
       }
     temperature = variable_list.template get_value<Scalar, Current>(sys().delta_T_base());
   }
@@ -188,11 +191,10 @@ public:
       }
     for (unsigned int op_index = 0; op_index < sys().num_ops(); op_index++)
       {
-        const uint phase_index  = sys().order_params[op_index];
-        op_data[op_index].first = phase_index;
-        OPData &op              = op_data[op_index].second;
+        const uint phase_index        = sys().order_params[op_index];
+        op_data[op_index].phase_index = phase_index;
+        OPData &op                    = op_data[op_index];
         op.eta.val = variable_list.template get_value<Scalar, Current>(sys().eta_base() + op_index);
-        op.dhdeta.resize(sys().phases.size());
       }
     temperature = variable_list.template get_value<Scalar, Current>(sys().delta_T_base());
   }
@@ -237,7 +239,7 @@ public:
   calculate_sum_sq_eta()
   {
     sum_sq_eta.val = 0.0;
-    for (const auto &[phase_index, op] : op_data)
+    for (const auto &op : op_data)
       {
         sum_sq_eta += op.eta * op.eta;
       }
@@ -250,9 +252,9 @@ public:
   void
   calculate_h()
   {
-    for (auto &[phase_index, op] : op_data)
+    for (auto &op : op_data)
       {
-        phase_data[phase_index].h += op.eta * op.eta;
+        phase_data[op.phase_index].h += op.eta * op.eta;
       }
     for (auto &phase : phase_data)
       {
@@ -266,14 +268,14 @@ public:
   void
   calculate_dhdeta()
   {
-    for (auto &[alpha_index, op] : op_data)
+    for (auto &op : op_data)
       {
         for (uint beta_index = 0; beta_index < op.dhdeta.size(); beta_index++)
           {
             PhaseData   &beta   = phase_data[beta_index];
             ScalarField &dhdeta = op.dhdeta[beta_index];
             dhdeta.val          = 0.0;
-            if (alpha_index == beta_index)
+            if (op.phase_index == beta_index)
               {
                 dhdeta += 2.0 * op.eta;
               }
@@ -295,19 +297,19 @@ public:
     ScalarValue L(0.0);
     ScalarValue sum_pair_sq_eta = ScalarValue(0.0);
     // ScalarValue sq_sum_sq_eta   = sum_sq_eta.val * sum_sq_eta.val;
-    for (const auto &[alpha_index, op1] : op_data)
+    for (const auto &op1 : op_data)
       {
-        for (const auto &[beta_index, op2] : op_data)
+        for (const auto &op2 : op_data)
           {
             if (&op1 == &op2)
               {
                 continue; // Skip self-interaction
               }
-            ScalarValue mu_ab       = 0.5 * (sys().get_mu_int(alpha_index, beta_index, temperature) +
-                                             sys().get_mu_int(beta_index, alpha_index, temperature));
+            ScalarValue mu_ab       = 0.5 * (sys().get_mu_int(op1.phase_index, op2.phase_index, temperature) +
+                                             sys().get_mu_int(op2.phase_index, op1.phase_index, temperature));
             ScalarValue L_ab        = 4.0 * mu_ab / sys().l_int / 3.0;
-            ScalarValue sigma_ab    = 0.5 * (sys().get_sigma(alpha_index, beta_index, temperature) +
-                                             sys().get_sigma(beta_index, alpha_index, temperature));
+            ScalarValue sigma_ab    = 0.5 * (sys().get_sigma(op1.phase_index, op2.phase_index, temperature) +
+                                             sys().get_sigma(op2.phase_index, op1.phase_index, temperature));
             ScalarValue m_ab        = 6.00 * sigma_ab / sys().l_int;
             ScalarValue kappa_ab    = 0.75 * sigma_ab * sys().l_int;
             ScalarValue pair_sq_eta = op1.eta.val * op1.eta.val * op2.eta.val * op2.eta.val;
@@ -320,9 +322,9 @@ public:
     L /= sum_pair_sq_eta + 1.0e-12;
     m /= sum_pair_sq_eta + 1.0e-12;
     kappa /= sum_pair_sq_eta + 1.0e-12;
-    for (auto &[alpha_index, op] : op_data)
+    for (auto &op : op_data)
       {
-        const typename system_type::Phase &phase_info = sys().phases.at(alpha_index);
+        const typename system_type::Phase &phase_info = sys().phases.at(op.phase_index);
 
         // Interface term
         ScalarVariation interface_term;
@@ -384,7 +386,7 @@ public:
           }
       }
     // Partitioning term
-    for (auto &[phase_index, op] : op_data)
+    for (auto &op : op_data)
       {
         CompVector<ScalarField> dcdeta;
         for (uint beta_index = 0; beta_index < phase_data.size(); beta_index++)
@@ -451,7 +453,7 @@ public:
       }
     for (uint op_index = 0; op_index < sys().num_ops(); op_index++)
       {
-        const auto &[phase_index, op] = op_data[op_index];
+        const auto &op = op_data[op_index];
         variable_list.set_value_term(sys().eta_base() + op_index, op.eta.val + op.detadt_field * dt);
       }
   }
@@ -466,7 +468,7 @@ public:
   {
     for (uint op_index = 0; op_index < sys().num_ops(); op_index++)
       {
-        const auto &[phase_index, op] = op_data[op_index];
+        const auto &op = op_data[op_index];
         variable_list.set_value_term(sys().detadt_base() + op_index, op.detadt.val);
         variable_list.set_gradient_term(sys().detadt_base() + op_index, -op.detadt.vec);
       }
