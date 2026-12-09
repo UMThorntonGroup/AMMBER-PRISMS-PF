@@ -139,8 +139,8 @@ public:
         op.dhdeta.resize(sys().phases.size());
       }
     temperature = variable_list.template get_value<Scalar, OldOne>(sys().delta_T_base());
-    dTdt        = variable_list.template get_value<Scalar, Current>(sys().delta_T_base()) -
-           temperature / sim_timer.get_timestep();
+    dTdt        = (variable_list.template get_value<Scalar, Current>(sys().delta_T_base()) - temperature) /
+                  sim_timer.get_timestep();
   }
 
   /**
@@ -304,10 +304,10 @@ public:
                 continue; // Skip self-interaction
               }
             ScalarValue mu_ab       = 0.5 * (sys().get_mu_int(alpha_index, beta_index, temperature) +
-                                       sys().get_mu_int(beta_index, alpha_index, temperature));
+                                             sys().get_mu_int(beta_index, alpha_index, temperature));
             ScalarValue L_ab        = 4.0 * mu_ab / sys().l_int / 3.0;
             ScalarValue sigma_ab    = 0.5 * (sys().get_sigma(alpha_index, beta_index, temperature) +
-                                          sys().get_sigma(beta_index, alpha_index, temperature));
+                                             sys().get_sigma(beta_index, alpha_index, temperature));
             ScalarValue m_ab        = 6.00 * sigma_ab / sys().l_int;
             ScalarValue kappa_ab    = 0.75 * sigma_ab * sys().l_int;
             ScalarValue pair_sq_eta = op1.eta.val * op1.eta.val * op2.eta.val * op2.eta.val;
