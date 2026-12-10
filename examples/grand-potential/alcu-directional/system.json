@@ -1,0 +1,101 @@
+{
+  "dimensions": {
+    "length_scale": 1e-06,
+    "time_scale": 1e-06,
+    "energy_density_scale": 1000000000.0
+  },
+  "solution_component": "AL",
+  "components": ["CU"],
+  "convert_fractional_to_volumetric_energy": true,
+  "phases": {
+    "LIQUID": {
+      "c_ref": [-0.02766534701915294],
+      "c_ref_1": [0.00025000000000000174],
+      "A": [
+        [-52285.78410295498]
+      ],
+      "A1": [
+        [148.47173170177302]
+      ],
+      "B": [-49787.04039250446],
+      "B1": [5.339965854499996],
+      "C": 28450.776639266667,
+      "C1": -82.85309579433014,
+      "c0": [0.177],
+      "D": [
+        [2e-09]
+      ],
+      "Q": [
+        [0.0]
+      ]
+    },
+    "FCC_A1_0": {
+      "c_ref": [-0.1786653470191503],
+      "c_ref_1": [0.0002499999999999985],
+      "A": [
+        [2099416.6801508195]
+      ],
+      "A1": [
+        [-2375.9139270352616]
+      ],
+      "B": [-49787.04039250446],
+      "B1": [5.339965854499996],
+      "C": 23102.072965513245,
+      "C1": -67.94923717737731,
+      "c0": [0.026],
+      "D": [
+        [1e-15]
+      ],
+      "Q": [
+        [0.0]
+      ]
+    },
+    "AL2CU": {
+      "c_ref": [0.36658495907313143],
+      "c_ref_1": [-4.9999499999994147e-05],
+      "A": [
+        [8823053.903182926]
+      ],
+      "A1": [
+        [-9559.131687113597]
+      ],
+      "B": [-49787.04039250446],
+      "B1": [5.339965854499996],
+      "C": -2983.349575765277,
+      "C1": -52.708993088138314,
+      "c0": [0.32566341],
+      "D": [
+        [1e-15]
+      ],
+      "Q": [
+        [0.0]
+      ]
+    }
+  },
+  "phase_order": ["LIQUID", "FCC_A1_0", "AL2CU"],
+  "Vm": 9.5e-06,
+  "l_int": 2.5e-08,
+  "sigma": [
+    [0.0, 0.16, 0.16],
+    [0.16, 0.0, 0.3],
+    [0.16, 0.3, 0.0]
+  ],
+  "mu_int": [
+    [1e-08, 1e-08, 1e-08],
+    [1e-08, 1e-08, 1e-08],
+    [1e-08, 1e-08, 1e-08]
+  ],
+  "mu_int_Q": [
+    [0.0, 0.0, 0.0],
+    [0.0, 0.0, 0.0],
+    [0.0, 0.0, 0.0]
+  ],
+  "order_parameters": ["LIQUID", "FCC_A1_0", "AL2CU"],
+  "notes": {
+    "source": "generate_system.py: AMMBER_python TemperatureDependentQuadraticSystem fitted at 808.99, 813.99, 818.99 K; T_e = 818.99 K",
+    "energies": "J/mol of atoms; parameter(T) = value + value_1 * T with T in K",
+    "c0": "liquid at the eutectic composition, solids at the FCC_A1/AL2CU tangent at T_e",
+    "sigma, mu_int": "placeholders: solid-liquid 0.16 J/m^2, alpha-theta 0.3 J/m^2, mobility 1e-8 m^4/(J s)",
+    "Q, mu_int_Q": "activation energies (J/mol); 0: no temperature dependence"
+  }
+}

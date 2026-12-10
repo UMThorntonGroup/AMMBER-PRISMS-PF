@@ -1,0 +1,55 @@
+# =================================================================================
+# Al-Cu eutectic directional solidification (see custom_pde.h and README.md)
+# Lengths in m, times in s; main.cc nondimensionalizes them with system.json's scales.
+# =================================================================================
+
+# One lamellar spacing wide, growth along y
+subsection Rectangular mesh
+  set x lower bound = 0
+  set y lower bound = 0
+  set x size = 0.2e-6
+  set y size = 1.2e-6
+  set x subdivisions = 1
+  set y subdivisions = 6
+end
+
+# 2^refinement elements per subdivision
+set global refinement = 6
+set max refinement    = 6
+set min refinement    = 2
+set mesh adaptivity   = true
+set remeshing period  = 5000
+
+# Overwritten by main.cc from the stability factor
+set time step = 1.0
+set num_steps = 4000000
+
+subsection output
+  set condition = EQUAL_SPACING
+  set number    = 100
+  # set list = 1,2,3,4,5,6,7,8,9
+end
+
+# =================================================================================
+# Model constants
+# =================================================================================
+
+# Height of the initial lamellar seed (m)
+set Model constant seed_height = 0.2e-6, DOUBLE
+# Lamellar spacing of the seed (m); the x size should be a whole number of spacings
+set Model constant lamellar_spacing = 0.2e-6, DOUBLE
+
+# Temperature along y: T = interface_temperature + temperature_gradient * (y - y_front - pulling_velocity * t)
+# Temperature at the initial seed front (K); T_e = 818.99 K for AlCu.TDB
+set Model constant interface_temperature = 817.0, DOUBLE
+# Temperature gradient (K/m)
+set Model constant temperature_gradient = 1e5, DOUBLE
+# Pulling velocity of the isotherms (m/s)
+set Model constant pulling_velocity = 1e-3, DOUBLE
+
+# =================================================================================
+# Automatic parameter selection
+# =================================================================================
+
+# Time step = stability_factor * CFL limit; a value in (0, 1), lower is more stable
+set Model constant stability_factor = 0.2, DOUBLE
