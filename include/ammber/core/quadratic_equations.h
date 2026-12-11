@@ -16,7 +16,7 @@ using namespace prismspf;
  * @tparam dim The dimension of the problem
  * @tparam degree The degree of the finite element
  * @tparam num_comps The number of components
- * @tparam system_type The system type, e.g., QuadraticSystem or TemperatureDependentQuadraticSystem
+ * @tparam system_type The system type, e.g., QuadraticSystem or QuadraticSystemTemperatureDependent
  */
 template <int dim, int degree, typename number, typename system_type>
 class QuadraticEquations

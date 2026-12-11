@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: © 2025 PRISMS Center at the University of Michigan
 // SPDX-License-Identifier: GNU Lesser General Public Version 2.1
 
-#include <ammber/core/isothermal_quadratic_system.h>
-#include <ammber/core/temp_dependent_quadratic_system.h>
+#include <ammber/core/quadratic_system_isothermal.h>
+#include <ammber/core/quadratic_system_temp_dependent.h>
 
 #include <prismspf/core/parse_cmd_options.h>
 #include <prismspf/core/problem.h>
@@ -46,7 +46,7 @@ main(int argc, char *argv[])
   constexpr unsigned int degree    = 1;
   constexpr unsigned int num_comps = 2;
   using number                     = float;
-  using system_type                = TemperatureDependentQuadraticSystem<num_comps>;
+  using system_type                = QuadraticSystemTemperatureDependent<num_comps>;
 
   system_type   sys;
   std::ifstream file("system.json");
