@@ -136,14 +136,14 @@ struct QuadraticSystemCommon
  * print(col_width) and update_derived_parameters(); the derived system provides
  * get_mu_int(alpha, beta, temperature).
  *
- * @tparam _num_comps Number of independent components
- * @tparam PhaseType The phase type (a QuadraticPhaseBase)
+ * @tparam PhaseType The phase type (a QuadraticPhaseBase), which also sets the
+ * number of components
  */
-template <unsigned _num_comps, typename PhaseType>
+template <typename PhaseType>
 class QuadraticSystemBase : public QuadraticSystemCommon
 {
 public:
-  static constexpr unsigned int num_comps = _num_comps;
+  static constexpr unsigned int num_comps = PhaseType::num_comps;
 
   template <typename T>
   using CompVector = dealii::Tensor<1, num_comps, T>;

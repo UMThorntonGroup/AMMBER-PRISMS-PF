@@ -142,10 +142,10 @@ struct TemperatureDependentQuadraticPhase : public QuadraticPhaseBase<_num_comps
  */
 template <unsigned _num_comps>
 class TemperatureDependentQuadraticSystem
-  : public QuadraticSystemBase<_num_comps, TemperatureDependentQuadraticPhase<_num_comps>>
+  : public QuadraticSystemBase<TemperatureDependentQuadraticPhase<_num_comps>>
 {
 public:
-  using Base = QuadraticSystemBase<_num_comps, TemperatureDependentQuadraticPhase<_num_comps>>;
+  using Base = QuadraticSystemBase<TemperatureDependentQuadraticPhase<_num_comps>>;
   using Base::num_comps;
   using typename Base::Phase;
 
