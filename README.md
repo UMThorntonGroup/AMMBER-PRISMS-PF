@@ -75,6 +75,30 @@ mpirun -n <nprocs> release/main
 
 (nprocs=8 for most desktops) or just `./main` for serial.
 
+### Anti-trapping current
+
+For solidification with solid diffusivities much smaller than the liquid's, a
+diffuse interface traps solute: the solid forms with a composition that depends on
+the interface width and velocity. The quadratic grand-potential model can add an
+anti-trapping current that removes this error to first order in the interface
+Peclet number V l_int / D_L. Turn it on in `system.json` by naming the liquid phase:
+
+```json
+"antitrapping": {"liquid_phase": "LIQUID", "coefficient": 1.0}
+```
+
+`coefficient` is optional (default 1). Each solid order parameter alpha contributes
+
+    J_at = k (l_int / 4) (c_L - c_alpha) (d eta_alpha / dt) n_alpha w,   n_alpha = -grad eta_alpha / |grad eta_alpha|,
+
+to the solute flux, with `w = eta_L / sum(eta^2)`. At a solid-liquid interface `w`
+is `h_L / eta_L`; it vanishes where there is no liquid, so solid-solid interfaces are
+unaffected. With the model's interpolation `h = eta^2 / sum(eta^2)` and the
+equilibrium profile, `k = 1` makes the chemical potential continuous across the
+interface (`tools/antitrapping_coefficient.py`; Karma's form without `w` does not).
+The current is a flux divergence, so it conserves solute like diffusion does.
+`examples/grand-potential/antitrapping-1d` measures the trapping with and without it.
+
 ### Visualization
 
 Output of the fields is in standard vtk

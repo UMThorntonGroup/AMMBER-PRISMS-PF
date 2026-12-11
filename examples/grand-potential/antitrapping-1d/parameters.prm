@@ -1,0 +1,45 @@
+# =================================================================================
+# Solute trapping test (see custom_pde.h and README.md)
+# Lengths in m; main.cc nondimensionalizes them with system.json's scales.
+# =================================================================================
+
+# A strip along y, 4 cells wide: effectively 1D
+subsection Rectangular mesh
+  set x lower bound = 0
+  set y lower bound = 0
+  set x size = 12.5e-9
+  set y size = 1.2e-6
+  set x subdivisions = 1
+  set y subdivisions = 96
+end
+
+# 2^refinement elements per subdivision: 3.125 nm, 8 cells across l_int = 25 nm
+set global refinement = 2
+set max refinement    = 2
+set min refinement    = 2
+set mesh adaptivity   = false
+
+# Overwritten by main.cc from the stability factor
+set time step = 1.0
+set num_steps = 80000
+
+subsection output
+  set condition = EQUAL_SPACING
+  set number    = 200
+end
+
+# =================================================================================
+# Model constants
+# =================================================================================
+
+# Height of the initial FCC_A1 seed (m)
+set Model constant seed_height = 0.2e-6, DOUBLE
+# Uniform temperature (K)
+set Model constant temperature = 815.0, DOUBLE
+
+# =================================================================================
+# Automatic parameter selection
+# =================================================================================
+
+# Time step = stability_factor * CFL limit; a value in (0, 1), lower is more stable
+set Model constant stability_factor = 0.2, DOUBLE

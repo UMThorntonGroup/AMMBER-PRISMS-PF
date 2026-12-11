@@ -362,6 +362,58 @@ public:
   }
 
   /**
+   * @brief Subtract the anti-trapping current from the flux term of dc/dt
+   * @details For one-sided growth (solid diffusivities much smaller than the
+   * liquid's), corrects the solute trapping of a diffuse interface. Each solid
+   * order parameter alpha contributes
+   *   J_at = k (l_int / 4) (c_L - c_alpha) (d eta_alpha / dt) n_alpha w,
+   * with n_alpha = -grad eta_alpha / |grad eta_alpha| the unit normal out of
+   * alpha and w = (sum of liquid eta) / sum(eta^2), which is h_L / eta_L at a
+   * solid-liquid interface and 0 where there is no liquid. With these
+   * interpolations and the equilibrium tanh profile, k = 1 removes the
+   * chemical-potential jump at the interface (tools/antitrapping_coefficient.py).
+   * dc/dt = div(M grad mu - J_at) + ..., so the current conserves solute in the
+   * same way as the diffusion flux. Requires calculate_c_phase, calculate_sum_sq_eta
+   * and initialize_fields_explicit (for d eta / dt).
+   */
+  void
+  add_antitrapping_current()
+  {
+    if (!sys().antitrapping)
+      {
+        return;
+      }
+    const uint  liquid_index = sys().liquid_phase_index;
+    ScalarValue eta_liquid(0.0);
+    for (const auto &op : op_data)
+      {
+        if (op.phase_index == liquid_index)
+          {
+            eta_liquid += op.eta.val;
+          }
+      }
+    const ScalarValue weight    = eta_liquid / (sum_sq_eta.val + 1.0e-12);
+    const double      prefactor = sys().antitrapping_coefficient * 0.25 * sys().l_int;
+    const auto       &c_liquid  = phase_data[liquid_index].c_phase;
+    for (const auto &op : op_data)
+      {
+        if (op.phase_index == liquid_index)
+          {
+            continue;
+          }
+        const ScalarValue norm = op.eta.grad.norm() + 1.0e-10;
+        // -J_at = k (l_int / 4) (c_L - c_alpha) (d eta / dt) w grad eta / |grad eta|
+        const ScalarValue scale   = prefactor * op.detadt_field * weight / norm;
+        const auto       &c_alpha = phase_data[op.phase_index].c_phase;
+        for (uint comp_index = 0; comp_index < num_comps; comp_index++)
+          {
+            dmudt[comp_index].vec +=
+              (scale * (c_liquid[comp_index].val - c_alpha[comp_index].val)) * op.eta.grad;
+          }
+      }
+  }
+
+  /**
    * @brief Calculate the time evolution of the chemical potential
    * @details Calculates the evolution of the composition, then converts to chemical
    * potential through the susceptibility, local_suscept
@@ -385,6 +437,7 @@ public:
             dmudt[comp_i].vec += M[comp_i][comp_j] * mu[comp_j].grad;
           }
       }
+    add_antitrapping_current();
     // Partitioning term
     for (auto &op : op_data)
       {

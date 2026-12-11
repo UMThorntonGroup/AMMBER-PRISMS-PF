@@ -1,0 +1,142 @@
+{
+  "dimensions": {
+    "length_scale": 1e-08,
+    "time_scale": 1e-06,
+    "energy_density_scale": 1000000000.0
+  },
+  "solution_component": "AL",
+  "components": [
+    "CU"
+  ],
+  "convert_fractional_to_volumetric_energy": true,
+  "Vm": 9.5e-06,
+  "l_int": 2.5e-08,
+  "phase_order": [
+    "LIQUID",
+    "FCC_A1_0"
+  ],
+  "order_parameters": [
+    "LIQUID",
+    "FCC_A1_0"
+  ],
+  "phases": {
+    "LIQUID": {
+      "c_ref": [
+        -0.02766534701915294
+      ],
+      "c_ref_1": [
+        0.00025000000000000174
+      ],
+      "A": [
+        [
+          -52285.78410295498
+        ]
+      ],
+      "A1": [
+        [
+          148.47173170177302
+        ]
+      ],
+      "B": [
+        -49787.04039250446
+      ],
+      "B1": [
+        5.339965854499996
+      ],
+      "C": 28450.776639266667,
+      "C1": -82.85309579433014,
+      "c0": [
+        0.1
+      ],
+      "D": [
+        [
+          2e-09
+        ]
+      ],
+      "Q": [
+        [
+          0.0
+        ]
+      ]
+    },
+    "FCC_A1_0": {
+      "c_ref": [
+        -0.1786653470191503
+      ],
+      "c_ref_1": [
+        0.0002499999999999985
+      ],
+      "A": [
+        [
+          2099416.6801508195
+        ]
+      ],
+      "A1": [
+        [
+          -2375.9139270352616
+        ]
+      ],
+      "B": [
+        -49787.04039250446
+      ],
+      "B1": [
+        5.339965854499996
+      ],
+      "C": 23102.072965513245,
+      "C1": -67.94923717737731,
+      "c0": [
+        0.027604
+      ],
+      "D": [
+        [
+          1e-15
+        ]
+      ],
+      "Q": [
+        [
+          0.0
+        ]
+      ]
+    }
+  },
+  "sigma": [
+    [
+      0.0,
+      1.0
+    ],
+    [
+      1.0,
+      0.0
+    ]
+  ],
+  "mu_int": [
+    [
+      2e-09,
+      2e-09
+    ],
+    [
+      2e-09,
+      2e-09
+    ]
+  ],
+  "mu_int_Q": [
+    [
+      0.0,
+      0.0
+    ],
+    [
+      0.0,
+      0.0
+    ]
+  ],
+  "antitrapping": {
+    "liquid_phase": "LIQUID",
+    "coefficient": 1.0
+  },
+  "notes": {
+    "source": "alcu-directional/system.json (generate_system.py, AMMBER_python) without AL2CU",
+    "c0": "liquid supersaturated (x_Cu 0.10); FCC at its FCC/LIQUID equilibrium composition at 815 K (0.0276; liquid 0.1821)",
+    "antitrapping": "remove the key, or set coefficient 0, to turn the anti-trapping current off",
+    "sigma, mu_int": "sigma 1 J/m^2 keeps the well barrier (6 sigma / l_int) above the liquid's driving force for FCC (737 J/mol at x_Cu 0.10), so the bulk liquid stays stable; a flat front has no capillarity. mu_int * sigma = D_L keeps the time step set by D_L"
+  }
+}

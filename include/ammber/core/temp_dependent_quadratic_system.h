@@ -163,6 +163,16 @@ public:
   double                     Vm    = 0.0;
   double                     l_int = 0.0;
 
+  /**
+   * @brief Anti-trapping current (optional "antitrapping" key in the JSON):
+   * whether it is on, the phase whose order parameters are the liquid, and the
+   * coefficient k (1 removes the thin-interface chemical-potential jump; see
+   * tools/antitrapping_coefficient.py)
+   */
+  bool         antitrapping             = false;
+  unsigned int liquid_phase_index       = 0;
+  double       antitrapping_coefficient = 1.0;
+
   static constexpr double gas_constant = 8.31446261815324; // J / (mol K)
 
   TemperatureDependentQuadraticSystem() = default;
@@ -279,6 +289,20 @@ public:
         order_params.push_back(static_cast<uint>(phase_iter - phase_names.begin()));
       }
 
+    antitrapping = j.contains("antitrapping");
+    if (antitrapping)
+      {
+        const nlohmann::json &at_json     = j.at("antitrapping");
+        const std::string     liquid_name = at_json.at("liquid_phase").get<std::string>();
+        const auto            liquid_iter = std::find(phase_names.begin(), phase_names.end(), liquid_name);
+        if (liquid_iter == phase_names.end())
+          {
+            throw std::invalid_argument("Unknown anti-trapping liquid phase: " + liquid_name);
+          }
+        liquid_phase_index       = static_cast<unsigned int>(liquid_iter - phase_names.begin());
+        antitrapping_coefficient = at_json.value("coefficient", 1.0);
+      }
+
     if (volumetrize)
       {
         if (Vm <= 0.0)
@@ -367,7 +391,13 @@ public:
               << "\n";
     std::cout << std::string(2 * col_width, '-') << "\n";
     std::cout << std::setw(col_width) << "Vm:" << std::setw(col_width) << Vm << "\n";
-    std::cout << std::setw(col_width) << "l_int:" << std::setw(col_width) << l_int << "\n\n";
+    std::cout << std::setw(col_width) << "l_int:" << std::setw(col_width) << l_int << "\n";
+    if (antitrapping)
+      {
+        std::cout << "anti-trapping: liquid phase " << phases[liquid_phase_index].name << ", coefficient "
+                  << antitrapping_coefficient << "\n";
+      }
+    std::cout << "\n";
 
     for (const Phase &phase : phases)
       {
@@ -739,9 +769,14 @@ public:
   get_isothermal_system(double temperature) const
   {
     IsothermalQuadraticSystem<num_comps> iso_sys(num_phases());
-    iso_sys.comp_names         = comp_names;
-    iso_sys.solution_component = solution_component;
-    iso_sys.order_params       = order_params;
+    iso_sys.comp_names               = comp_names;
+    iso_sys.solution_component       = solution_component;
+    iso_sys.order_params             = order_params;
+    iso_sys.Vm                       = Vm;
+    iso_sys.l_int                    = l_int;
+    iso_sys.antitrapping             = antitrapping;
+    iso_sys.liquid_phase_index       = liquid_phase_index;
+    iso_sys.antitrapping_coefficient = antitrapping_coefficient;
     for (unsigned int phase_index = 0; phase_index < num_phases(); ++phase_index)
       {
         iso_sys.phases[phase_index] = phases[phase_index].get_isothermal_phase(temperature);
