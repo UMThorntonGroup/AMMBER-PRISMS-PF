@@ -106,10 +106,10 @@ struct IsothermalQuadraticPhase : public QuadraticPhaseBase<_num_comps>
  * potential based model using second-order polynomials
  */
 template <unsigned _num_comps>
-class IsothermalQuadraticSystem : public QuadraticSystemBase<_num_comps, IsothermalQuadraticPhase<_num_comps>>
+class IsothermalQuadraticSystem : public QuadraticSystemBase<IsothermalQuadraticPhase<_num_comps>>
 {
 public:
-  using Base = QuadraticSystemBase<_num_comps, IsothermalQuadraticPhase<_num_comps>>;
+  using Base = QuadraticSystemBase<IsothermalQuadraticPhase<_num_comps>>;
   using Base::num_comps;
   using typename Base::Phase;
 
