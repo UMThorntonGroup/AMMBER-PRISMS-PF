@@ -1,7 +1,7 @@
 #pragma once
 
-#include <ammber/core/isothermal_quadratic_system.h>
 #include <ammber/core/quadratic_pde.h>
+#include <ammber/core/quadratic_system_isothermal.h>
 
 #include <prismspf/core/pde_operator_base.h>
 
