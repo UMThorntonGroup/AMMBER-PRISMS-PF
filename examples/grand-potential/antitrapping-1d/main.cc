@@ -17,20 +17,6 @@
 
 using namespace prismspf;
 
-template <unsigned int dim>
-double
-get_min_dx(const SpatialDiscretization<dim> &space)
-{
-  double dx = std::numeric_limits<double>::max();
-  for (unsigned int d = 0; d < dim; d++)
-    {
-      dx = std::min(dx,
-                    space.rectangular_mesh.size[d] / space.rectangular_mesh.subdivisions[d] /
-                      double(1 << space.global_refinement));
-    }
-  return dx;
-}
-
 int
 main(int argc, char *argv[])
 {
@@ -72,7 +58,7 @@ main(int argc, char *argv[])
   space.rectangular_mesh.lower_bound /= scales.length_scale;
   user_constants.get_double("seed_height") /= scales.length_scale;
   // Choose the timestep automatically based on the CFL condition
-  const double dx               = get_min_dx(space);
+  const double dx               = space.rectangular_mesh.min_dx(space.global_refinement);
   const double stability_factor = user_inputs.user_constants.get_double("stability_factor");
   time.dt = stability_factor * prismspf::cfl_timestep<dim, degree>(sys.max_gradient_coefficient(), dx);
   Logger::instance() << "Set dt = " << time.dt << "\n";

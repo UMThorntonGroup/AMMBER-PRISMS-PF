@@ -1,30 +1,17 @@
 // SPDX-FileCopyrightText: © 2025 PRISMS Center at the University of Michigan
 // SPDX-License-Identifier: GNU Lesser General Public Version 2.1
 
-#include "custom_pde.h"
-
-#include <limits>
 #include <prismspf/core/parse_cmd_options.h>
 #include <prismspf/core/problem.h>
 #include <prismspf/user_inputs/spatial_discretization.h>
 #include <prismspf/utilities/logger.h>
 #include <prismspf/utilities/utilities.h>
 
-using namespace prismspf;
+#include "custom_pde.h"
 
-template <unsigned int dim>
-double
-get_min_dx(const SpatialDiscretization<dim> &space)
-{
-  double dx = std::numeric_limits<double>::max();
-  for (unsigned int d = 0; d < dim; d++)
-    {
-      dx = std::min(dx,
-                    space.rectangular_mesh.size[d] / space.rectangular_mesh.subdivisions[d] /
-                      double(1 << space.global_refinement));
-    }
-  return dx;
-}
+#include <limits>
+
+using namespace prismspf;
 
 int
 main(int argc, char *argv[])
@@ -57,7 +44,7 @@ main(int argc, char *argv[])
   TemporalDiscretization     &time  = user_inputs.temporal_discretization;
 
   // Choose the timestep automatically based on the CFL condition
-  const double dx               = get_min_dx(space);
+  const double dx               = space.rectangular_mesh.min_dx(space.global_refinement);
   const double stability_factor = user_inputs.user_constants.get_double("stability_factor");
   time.dt = stability_factor * prismspf::cfl_timestep<dim, degree>(sys.max_gradient_coefficient(), dx);
   Logger::instance() << "Set dt = " << time.dt << "\n";
